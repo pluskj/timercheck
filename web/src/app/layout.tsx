@@ -44,26 +44,26 @@ export default function RootLayout({
           />
         )}
       </head>
-      <body className="min-h-screen flex flex-col bg-slate-50 text-slate-900">
-        <header className="sticky top-0 z-40 border-b border-slate-200 bg-white/90 backdrop-blur">
+      <body className="min-h-screen flex flex-col bg-[#070913] text-slate-100 antialiased selection:bg-rose-500/30">
+        <header className="sticky top-0 z-40 border-b border-white/10 bg-[#070913]/80 backdrop-blur-xl">
           <div className="mx-auto flex max-w-5xl items-center justify-between px-4 py-3.5">
-            <Link href="/" className="flex items-center gap-2 font-bold text-slate-900">
-              <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-rose-600 text-white shadow-xs">
-                <Timer className="h-5 w-5" />
+            <Link href="/" className="flex items-center gap-2.5 font-bold text-white">
+              <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-gradient-to-br from-rose-500 to-orange-500 text-white shadow-lg shadow-rose-900/50">
+                <Timer className="h-4.5 w-4.5" />
               </span>
-              <span className="text-lg">타이머체크</span>
-              <span className="hidden rounded-full bg-rose-50 px-2 py-0.5 text-xs font-semibold text-rose-700 sm:inline-block">
+              <span className="text-lg tracking-tight">타이머체크</span>
+              <span className="hidden rounded-full border border-rose-400/30 bg-rose-500/15 px-2.5 py-0.5 text-[11px] font-semibold text-rose-300 sm:inline-block">
                 {CURRENT_YEAR}
               </span>
             </Link>
-            <nav className="flex items-center gap-2 text-sm font-medium text-slate-600">
-              <Link href="/#pomodoro" className="rounded-md px-2.5 py-1.5 hover:bg-slate-100 hover:text-rose-700">
+            <nav className="flex items-center gap-1 text-sm font-medium text-slate-300">
+              <Link href="/#pomodoro" className="rounded-xl px-3 py-1.5 hover:bg-white/10 hover:text-white transition">
                 뽀모도로
               </Link>
-              <Link href="/#noise" className="rounded-md px-2.5 py-1.5 hover:bg-slate-100 hover:text-rose-700">
+              <Link href="/#noise" className="rounded-xl px-3 py-1.5 hover:bg-white/10 hover:text-white transition">
                 백색소음
               </Link>
-              <Link href="/#tabata" className="rounded-md px-2.5 py-1.5 hover:bg-slate-100 hover:text-rose-700">
+              <Link href="/#tabata" className="rounded-xl px-3 py-1.5 hover:bg-white/10 hover:text-white transition">
                 타바타 운동
               </Link>
             </nav>
@@ -72,10 +72,10 @@ export default function RootLayout({
 
         <main className="flex-1">{children}</main>
 
-        <footer className="mt-16 border-t border-slate-200 bg-white py-10 text-sm text-slate-500">
+        <footer className="mt-16 border-t border-white/10 bg-[#05070f] py-10 text-sm text-slate-400">
           <div className="mx-auto max-w-5xl px-4 flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-            <div className="flex items-center gap-2 font-semibold text-slate-800">
-              <Timer className="h-4 w-4 text-rose-600" />
+            <div className="flex items-center gap-2 font-semibold text-slate-200">
+              <Timer className="h-4 w-4 text-rose-400" />
               <span>타이머체크 (TimerCheck)</span>
             </div>
             <div className="flex flex-wrap gap-4 text-xs">

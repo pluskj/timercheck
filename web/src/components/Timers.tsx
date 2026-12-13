@@ -1,40 +1,81 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Play, Pause, RotateCcw, Volume2, VolumeX, Flame } from "lucide-react";
+import { Play, Pause, RotateCcw, Volume2, VolumeX, Flame, Sparkles, CloudRain, Coffee, Wind, Waves } from "lucide-react";
 
-function playBeep(freq = 880, duration = 0.18) {
+function playChime(freqs = [523.25, 659.25, 783.99]) {
   try {
-    const ctx = new (window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext)();
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.type = "sine";
-    osc.frequency.value = freq;
-    gain.gain.setValueAtTime(0.25, ctx.currentTime);
-    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + duration);
-    osc.connect(gain);
-    gain.connect(ctx.destination);
-    osc.start();
-    osc.stop(ctx.currentTime + duration);
+    const AudioCtx =
+      window.AudioContext ||
+      (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+    const ctx = new AudioCtx();
+    freqs.forEach((f, i) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      const now = ctx.currentTime + i * 0.1;
+      osc.type = "triangle";
+      osc.frequency.setValueAtTime(f, now);
+      gain.gain.setValueAtTime(0.2, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.45);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.45);
+    });
   } catch {
     // ignore audio errors
   }
 }
 
+const MODE_CONFIG = {
+  focus: {
+    label: "집중 25분",
+    duration: 25 * 60,
+    subtitle: "지금은 방해 없이 한 가지 일에 몰입할 시간입니다",
+    accent: "from-rose-500 to-orange-500",
+    glow: "bg-rose-500/20",
+    stroke: "#fb7185",
+    pill: "bg-gradient-to-r from-rose-500 to-orange-500 text-white shadow-lg shadow-rose-900/40",
+    badge: "text-rose-300",
+  },
+  short: {
+    label: "휴식 5분",
+    duration: 5 * 60,
+    subtitle: "잠시 자리에서 일어나 눈과 어깨를 가볍게 풀어주세요",
+    accent: "from-emerald-400 to-teal-500",
+    glow: "bg-emerald-500/20",
+    stroke: "#34d399",
+    pill: "bg-gradient-to-r from-emerald-500 to-teal-500 text-slate-950 shadow-lg shadow-emerald-900/40",
+    badge: "text-emerald-300",
+  },
+  long: {
+    label: "긴 휴식 15분",
+    duration: 15 * 60,
+    subtitle: "충분한 휴식으로 다음 집중 세션을 준비하세요",
+    accent: "from-indigo-400 to-violet-500",
+    glow: "bg-indigo-500/20",
+    stroke: "#818cf8",
+    pill: "bg-gradient-to-r from-indigo-500 to-violet-500 text-white shadow-lg shadow-indigo-900/40",
+    badge: "text-indigo-300",
+  },
+} as const;
+
 export function FocusTimer() {
   const [mode, setMode] = useState<"focus" | "short" | "long">("focus");
-  const [secondsLeft, setSecondsLeft] = useState(25 * 60);
+  const [totalSeconds, setTotalSeconds] = useState(MODE_CONFIG.focus.duration);
+  const [secondsLeft, setSecondsLeft] = useState(MODE_CONFIG.focus.duration);
   const [running, setRunning] = useState(false);
   const [sessions, setSessions] = useState(0);
+  const [task, setTask] = useState("");
 
-  const durations = { focus: 25 * 60, short: 5 * 60, long: 15 * 60 };
+  const cfg = MODE_CONFIG[mode];
 
   useEffect(() => {
     if (!running) return;
     const id = setInterval(() => {
       setSecondsLeft((prev) => {
         if (prev <= 1) {
-          playBeep(880, 0.4);
+          playChime([523.25, 659.25, 783.99, 1046.5]);
           setRunning(false);
           if (mode === "focus") setSessions((s) => s + 1);
           return 0;
@@ -48,280 +89,416 @@ export function FocusTimer() {
   const switchMode = (m: "focus" | "short" | "long") => {
     setRunning(false);
     setMode(m);
-    setSecondsLeft(durations[m]);
+    setTotalSeconds(MODE_CONFIG[m].duration);
+    setSecondsLeft(MODE_CONFIG[m].duration);
+  };
+
+  const adjustMinutes = (delta: number) => {
+    if (running) return;
+    const next = Math.max(60, Math.min(90 * 60, secondsLeft + delta * 60));
+    setSecondsLeft(next);
+    setTotalSeconds(next);
   };
 
   const mins = String(Math.floor(secondsLeft / 60)).padStart(2, "0");
   const secs = String(secondsLeft % 60).padStart(2, "0");
 
+  const radius = 124;
+  const circumference = 2 * Math.PI * radius;
+  const progress = totalSeconds > 0 ? secondsLeft / totalSeconds : 0;
+  const dashOffset = circumference * (1 - progress);
+
   return (
-    <section id="pomodoro" className="rounded-3xl bg-slate-900 p-6 text-white shadow-lg sm:p-10">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex gap-2 text-xs font-bold">
-          {[
-            { id: "focus", label: "집중 25분" },
-            { id: "short", label: "휴식 5분" },
-            { id: "long", label: "긴 휴식 15분" },
-          ].map((t) => (
+    <section
+      id="pomodoro"
+      className="relative overflow-hidden rounded-[2rem] border border-white/10 bg-gradient-to-b from-[#111629] to-[#0b0f1d] p-6 text-white shadow-[0_24px_80px_rgba(0,0,0,0.65)] sm:p-10"
+    >
+      {/* Dynamic Mode Ambient Glow */}
+      <div
+        className={`pointer-events-none absolute -top-24 left-1/2 -translate-x-1/2 h-64 w-96 rounded-full blur-[110px] transition-colors duration-700 ${cfg.glow}`}
+      />
+
+      <div className="relative z-10 flex flex-wrap items-center justify-between gap-3">
+        <div className="inline-flex rounded-full border border-white/10 bg-black/30 p-1 backdrop-blur">
+          {(["focus", "short", "long"] as const).map((id) => (
             <button
-              key={t.id}
+              key={id}
               type="button"
-              onClick={() => switchMode(t.id as "focus" | "short" | "long")}
-              className={`rounded-full px-4 py-1.5 transition ${
-                mode === t.id ? "bg-rose-600 text-white" : "bg-white/10 text-slate-300 hover:bg-white/20"
+              onClick={() => switchMode(id)}
+              className={`rounded-full px-4 py-1.5 text-xs font-bold transition ${
+                mode === id ? MODE_CONFIG[id].pill : "text-slate-400 hover:text-white"
               }`}
             >
-              {t.label}
+              {MODE_CONFIG[id].label}
             </button>
           ))}
         </div>
-        <span className="text-xs font-semibold text-slate-400">
-          완료한 집중 세션: <strong className="text-rose-400">{sessions}회</strong>
-        </span>
-      </div>
 
-      <div className="my-10 text-center">
-        <div className="font-mono text-7xl font-extrabold tracking-tight sm:text-8xl">
-          {mins}:{secs}
+        <div className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-3.5 py-1.5 text-xs font-semibold text-slate-300">
+          <Sparkles className={`h-3.5 w-3.5 ${cfg.badge}`} />
+          완료 세션 <strong className={cfg.badge}>{sessions}회</strong>
         </div>
-        <p className="mt-2 text-xs text-slate-400">
-          {mode === "focus" ? "지금은 방해 없이 한 가지 일에 집중할 시간입니다" : "잠시 눈을 쉬고 스트레칭하세요"}
-        </p>
       </div>
 
-      <div className="flex items-center justify-center gap-3">
-        <button
-          type="button"
-          onClick={() => setRunning((r) => !r)}
-          className="inline-flex items-center gap-2 rounded-2xl bg-rose-600 px-8 py-3.5 text-base font-bold text-white shadow-md transition hover:bg-rose-500"
-        >
-          {running ? <Pause className="h-5 w-5" /> : <Play className="h-5 w-5" />}
-          {running ? "일시정지" : "시작하기"}
-        </button>
-        <button
-          type="button"
-          onClick={() => {
-            setRunning(false);
-            setSecondsLeft(durations[mode]);
-          }}
-          className="inline-flex items-center gap-1.5 rounded-2xl bg-white/10 px-5 py-3.5 text-sm font-semibold text-slate-200 hover:bg-white/20"
-        >
-          <RotateCcw className="h-4 w-4" />
-          리셋
-        </button>
+      {/* Center Circular Progress Ring */}
+      <div className="relative z-10 my-8 flex flex-col items-center">
+        <div className="relative flex h-[280px] w-[280px] items-center justify-center">
+          <svg className="h-full w-full -rotate-90" viewBox="0 0 280 280">
+            <circle
+              cx="140"
+              cy="140"
+              r={radius}
+              fill="none"
+              stroke="rgba(255,255,255,0.08)"
+              strokeWidth="10"
+            />
+            <circle
+              cx="140"
+              cy="140"
+              r={radius}
+              fill="none"
+              stroke={cfg.stroke}
+              strokeWidth="10"
+              strokeLinecap="round"
+              strokeDasharray={circumference}
+              strokeDashoffset={dashOffset}
+              style={{
+                transition: "stroke-dashoffset 0.6s ease, stroke 0.5s ease",
+                filter: `drop-shadow(0 0 12px ${cfg.stroke}88)`,
+              }}
+            />
+          </svg>
+
+          <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
+            <span className="text-[11px] font-bold uppercase tracking-[0.2em] text-slate-400">
+              {running ? "RUNNING" : "READY"}
+            </span>
+            <div className="mt-1 font-mono text-6xl font-black tracking-tight tabular-nums text-white sm:text-7xl">
+              {mins}:{secs}
+            </div>
+            <div className="mt-3 flex items-center gap-2">
+              <button
+                type="button"
+                disabled={running}
+                onClick={() => adjustMinutes(-5)}
+                className="rounded-lg border border-white/10 bg-white/5 px-2.5 py-1 text-[11px] font-semibold text-slate-300 hover:bg-white/10 disabled:opacity-30 transition"
+              >
+                -5분
+              </button>
+              <button
+                type="button"
+                disabled={running}
+                onClick={() => adjustMinutes(5)}
+                className="rounded-lg border border-white/10 bg-white/5 px-2.5 py-1 text-[11px] font-semibold text-slate-300 hover:bg-white/10 disabled:opacity-30 transition"
+              >
+                +5분
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <p className="mt-4 text-center text-sm text-slate-400 break-keep">{cfg.subtitle}</p>
+
+        {/* Optional Focus Goal Input */}
+        <input
+          type="text"
+          value={task}
+          onChange={(e) => setTask(e.target.value)}
+          placeholder="지금 집중할 목표를 적어두세요 (예: 영어 단어 50개 암기)"
+          className="mt-4 w-full max-w-md rounded-2xl border border-white/10 bg-white/5 px-4 py-2.5 text-center text-sm text-white placeholder:text-slate-500 focus:border-rose-400/50 focus:outline-none focus:ring-2 focus:ring-rose-500/20"
+        />
+
+        {/* Primary Controls */}
+        <div className="mt-6 flex items-center gap-3">
+          <button
+            type="button"
+            onClick={() => setRunning((r) => !r)}
+            className={`inline-flex items-center gap-2 rounded-2xl bg-gradient-to-r ${cfg.accent} px-8 py-3.5 text-sm font-bold text-white shadow-xl hover:brightness-110 active:scale-95 transition`}
+          >
+            {running ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}
+            {running ? "일시정지" : "집중 시작"}
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setRunning(false);
+              setSecondsLeft(totalSeconds);
+            }}
+            className="inline-flex items-center gap-2 rounded-2xl border border-white/10 bg-white/5 px-5 py-3.5 text-sm font-semibold text-slate-300 hover:bg-white/10 hover:text-white transition"
+          >
+            <RotateCcw className="h-4 w-4" />
+            리셋
+          </button>
+        </div>
       </div>
     </section>
   );
 }
 
+type NoiseKey = "rain" | "cafe" | "wind" | "waves";
+
+const NOISE_ITEMS: { key: NoiseKey; label: string; desc: string; color: string; freq: number; Icon: typeof CloudRain }[] = [
+  { key: "rain", label: "빗소리", desc: "차분한 로우패스 빗줄기", color: "text-sky-300", freq: 650, Icon: CloudRain },
+  { key: "cafe", label: "카페 백색소음", desc: "부드러운 공간 앰비언스", color: "text-amber-300", freq: 1100, Icon: Coffee },
+  { key: "wind", label: "숲속 바람", desc: "깊은 저주파 바람 소리", color: "text-emerald-300", freq: 380, Icon: Wind },
+  { key: "waves", label: "파도 화이트노이즈", desc: "집중력 유지용 균일 노이즈", color: "text-indigo-300", freq: 900, Icon: Waves },
+];
+
 export function WhiteNoiseMixer() {
-  const [active, setActive] = useState<"off" | "rain" | "cafe" | "brown">("off");
-  const [volume, setVolume] = useState(0.35);
-  const ctxRef = useRef<AudioContext | null>(null);
-  const gainRef = useRef<GainNode | null>(null);
-  const srcRef = useRef<AudioBufferSourceNode | null>(null);
+  const [volumes, setVolumes] = useState<Record<NoiseKey, number>>({
+    rain: 0,
+    cafe: 0,
+    wind: 0,
+    waves: 0,
+  });
 
-  const stopNoise = () => {
-    try {
-      srcRef.current?.stop();
-      srcRef.current?.disconnect();
-    } catch {
-      // ignore
-    }
-    srcRef.current = null;
-  };
-
-  const startNoise = (type: "rain" | "cafe" | "brown") => {
-    stopNoise();
-    const ctx =
-      ctxRef.current ||
-      new (window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext)();
-    ctxRef.current = ctx;
-    if (ctx.state === "suspended") ctx.resume();
-
-    const bufferSize = ctx.sampleRate * 2;
-    const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
-    const data = buffer.getChannelData(0);
-
-    let lastOut = 0.0;
-    for (let i = 0; i < bufferSize; i++) {
-      const white = Math.random() * 2 - 1;
-      if (type === "brown") {
-        data[i] = (lastOut + 0.02 * white) / 1.02;
-        lastOut = data[i];
-        data[i] *= 3.2;
-      } else if (type === "rain") {
-        data[i] = white * 0.45;
-      } else {
-        data[i] = (lastOut + 0.06 * white) / 1.06;
-        lastOut = data[i];
-        data[i] *= 1.8;
-      }
-    }
-
-    const src = ctx.createBufferSource();
-    src.buffer = buffer;
-    src.loop = true;
-
-    const filter = ctx.createBiquadFilter();
-    filter.type = "lowpass";
-    filter.frequency.value = type === "rain" ? 1800 : type === "cafe" ? 900 : 420;
-
-    const gain = ctx.createGain();
-    gain.gain.value = volume;
-    gainRef.current = gain;
-
-    src.connect(filter);
-    filter.connect(gain);
-    gain.connect(ctx.destination);
-    src.start();
-    srcRef.current = src;
-    setActive(type);
-  };
+  const nodesRef = useRef<Partial<Record<NoiseKey, { ctx: AudioContext; gain: GainNode }>>>({});
 
   useEffect(() => {
-    if (gainRef.current) gainRef.current.gain.value = volume;
-  }, [volume]);
+    const nodes = nodesRef.current;
+    return () => {
+      Object.values(nodes).forEach((n) => n?.ctx.close().catch(() => {}));
+    };
+  }, []);
 
-  useEffect(() => () => stopNoise(), []);
+  const setVolume = (key: NoiseKey, val: number) => {
+    setVolumes((prev) => ({ ...prev, [key]: val }));
+    const existing = nodesRef.current[key];
+
+    if (val <= 0) {
+      if (existing) {
+        existing.gain.gain.setTargetAtTime(0, existing.ctx.currentTime, 0.05);
+      }
+      return;
+    }
+
+    if (!existing) {
+      try {
+        const AudioCtx =
+          window.AudioContext ||
+          (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+        const ctx = new AudioCtx();
+        const bufferSize = ctx.sampleRate * 2;
+        const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+        const data = buffer.getChannelData(0);
+        let lastOut = 0;
+        for (let i = 0; i < bufferSize; i++) {
+          const white = Math.random() * 2 - 1;
+          data[i] = (lastOut + 0.04 * white) / 1.04;
+          lastOut = data[i];
+        }
+        const src = ctx.createBufferSource();
+        src.buffer = buffer;
+        src.loop = true;
+
+        const filter = ctx.createBiquadFilter();
+        filter.type = "lowpass";
+        filter.frequency.value = NOISE_ITEMS.find((x) => x.key === key)?.freq ?? 800;
+
+        const gain = ctx.createGain();
+        gain.gain.value = (val / 100) * 0.35;
+
+        src.connect(filter);
+        filter.connect(gain);
+        gain.connect(ctx.destination);
+        src.start();
+        nodesRef.current[key] = { ctx, gain };
+      } catch {
+        // ignore audio errors
+      }
+    } else {
+      if (existing.ctx.state === "suspended") existing.ctx.resume();
+      existing.gain.gain.setTargetAtTime((val / 100) * 0.35, existing.ctx.currentTime, 0.05);
+    }
+  };
+
+  const stopAll = () => {
+    (["rain", "cafe", "wind", "waves"] as NoiseKey[]).forEach((k) => setVolume(k, 0));
+  };
+
+  const activeCount = Object.values(volumes).filter((v) => v > 0).length;
 
   return (
-    <section id="noise" className="rounded-3xl border border-slate-200 bg-white p-6 shadow-xs sm:p-8 space-y-5">
+    <section
+      id="noise"
+      className="rounded-[2rem] border border-white/10 bg-[#101526] p-6 shadow-xl sm:p-8 space-y-6"
+    >
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-sky-50 px-3 py-1 text-xs font-semibold text-sky-700">
-            {active === "off" ? <VolumeX className="h-3.5 w-3.5" /> : <Volume2 className="h-3.5 w-3.5" />}
-            무료 백색소음 플레이어
-          </span>
-          <h2 className="mt-2 text-xl font-bold text-slate-900">공부·업무 집중용 사운드</h2>
+          <h2 className="text-xl font-bold text-white flex items-center gap-2">
+            <Volume2 className="h-5 w-5 text-sky-400" />
+            백색소음 사운드 믹서
+          </h2>
+          <p className="mt-1 text-xs text-slate-400">
+            원하는 소리를 조합해 나만의 집중 환경을 만들어보세요.
+          </p>
         </div>
-
-        <div className="flex items-center gap-2 text-xs font-semibold text-slate-600">
-          <span>볼륨</span>
-          <input
-            type="range"
-            min={0.05}
-            max={0.8}
-            step={0.05}
-            value={volume}
-            onChange={(e) => setVolume(Number(e.target.value))}
-            className="w-28 accent-sky-600"
-          />
-        </div>
+        {activeCount > 0 && (
+          <button
+            type="button"
+            onClick={stopAll}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-white/10 bg-white/5 px-3.5 py-1.5 text-xs font-semibold text-slate-300 hover:bg-white/10 transition"
+          >
+            <VolumeX className="h-3.5 w-3.5" />
+            모두 끄기
+          </button>
+        )}
       </div>
 
-      <div className="grid gap-3 sm:grid-cols-4">
-        {[
-          { id: "rain", label: "🌧️ 빗소리", desc: "차분한 빗방울 백색소음" },
-          { id: "cafe", label: "☕ 카페 소음", desc: "부드러운 공간 앰비언스" },
-          { id: "brown", label: "🔥 깊은 파도/바람", desc: "저음역 브라운 노이즈" },
-        ].map((s) => (
-          <button
-            key={s.id}
-            type="button"
-            onClick={() => startNoise(s.id as "rain" | "cafe" | "brown")}
-            className={`rounded-2xl border p-4 text-left transition ${
-              active === s.id
-                ? "border-sky-600 bg-sky-50 text-sky-900"
-                : "border-slate-200 bg-slate-50/70 text-slate-800 hover:border-sky-300"
-            }`}
-          >
-            <div className="text-sm font-bold">{s.label}</div>
-            <div className="mt-1 text-xs text-slate-500">{s.desc}</div>
-          </button>
-        ))}
-        <button
-          type="button"
-          onClick={() => {
-            stopNoise();
-            setActive("off");
-          }}
-          className={`rounded-2xl border p-4 text-left transition ${
-            active === "off"
-              ? "border-slate-900 bg-slate-900 text-white"
-              : "border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100"
-          }`}
-        >
-          <div className="text-sm font-bold">🔇 소리 끄기</div>
-          <div className="mt-1 text-xs opacity-75">재생 중지</div>
-        </button>
+      <div className="grid gap-4 sm:grid-cols-2">
+        {NOISE_ITEMS.map(({ key, label, desc, color, Icon }) => {
+          const vol = volumes[key];
+          const active = vol > 0;
+          return (
+            <div
+              key={key}
+              className={`rounded-2xl border p-4 transition ${
+                active
+                  ? "border-sky-400/40 bg-sky-500/10 shadow-[0_0_24px_rgba(56,189,248,0.12)]"
+                  : "border-white/10 bg-white/[0.03] hover:bg-white/[0.06]"
+              }`}
+            >
+              <div className="flex items-center justify-between gap-3">
+                <div className="flex items-center gap-3">
+                  <button
+                    type="button"
+                    onClick={() => setVolume(key, active ? 0 : 60)}
+                    className={`flex h-10 w-10 items-center justify-center rounded-xl transition ${
+                      active ? "bg-sky-500/20 text-sky-300" : "bg-white/5 text-slate-400"
+                    }`}
+                  >
+                    <Icon className={`h-5 w-5 ${active ? color : ""}`} />
+                  </button>
+                  <div>
+                    <div className="text-sm font-bold text-white">{label}</div>
+                    <div className="text-[11px] text-slate-400">{desc}</div>
+                  </div>
+                </div>
+                <span className="font-mono text-xs font-bold text-slate-300">{vol}%</span>
+              </div>
+              <input
+                type="range"
+                min={0}
+                max={100}
+                value={vol}
+                onChange={(e) => setVolume(key, Number(e.target.value))}
+                className="mt-3.5 w-full accent-sky-400 cursor-pointer"
+              />
+            </div>
+          );
+        })}
       </div>
     </section>
   );
 }
 
 export function TabataTimer() {
-  const [workSec, setWorkSec] = useState(20);
-  const [restSec, setRestSec] = useState(10);
-  const [rounds, setRounds] = useState(8);
-  const [currentRound, setCurrentRound] = useState(1);
   const [phase, setPhase] = useState<"work" | "rest">("work");
-  const [secLeft, setSecLeft] = useState(20);
+  const [round, setRound] = useState(1);
+  const [sec, setSec] = useState(20);
   const [running, setRunning] = useState(false);
+  const totalRounds = 8;
 
   useEffect(() => {
     if (!running) return;
     const id = setInterval(() => {
-      setSecLeft((prev) => {
-        if (prev > 1) return prev - 1;
-        playBeep(phase === "work" ? 660 : 980, 0.25);
-        if (phase === "work") {
-          setPhase("rest");
-          return restSec;
+      setSec((prev) => {
+        if (prev <= 1) {
+          if (phase === "work") {
+            playChime([659.25, 523.25]);
+            setPhase("rest");
+            return 10;
+          } else {
+            if (round >= totalRounds) {
+              playChime([523.25, 659.25, 783.99, 1046.5]);
+              setRunning(false);
+              return 0;
+            }
+            playChime([880, 1046.5]);
+            setRound((r) => r + 1);
+            setPhase("work");
+            return 20;
+          }
         }
-        if (currentRound >= rounds) {
-          setRunning(false);
-          return 0;
-        }
-        setCurrentRound((r) => r + 1);
-        setPhase("work");
-        return workSec;
+        return prev - 1;
       });
     }, 1000);
     return () => clearInterval(id);
-  }, [running, phase, currentRound, rounds, workSec, restSec]);
+  }, [running, phase, round]);
 
   const reset = () => {
     setRunning(false);
     setPhase("work");
-    setCurrentRound(1);
-    setSecLeft(workSec);
+    setRound(1);
+    setSec(20);
   };
 
   return (
-    <section id="tabata" className="rounded-3xl border border-slate-200 bg-white p-6 shadow-xs sm:p-8 space-y-5">
-      <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-50 px-3 py-1 text-xs font-semibold text-amber-700">
-        <Flame className="h-3.5 w-3.5" />
-        타바타 · 인터벌 운동 타이머
-      </span>
-      <h2 className="text-xl font-bold text-slate-900">고강도 인터벌 (운동 {workSec}초 / 휴식 {restSec}초)</h2>
-
-      <div className="grid gap-3 sm:grid-cols-3">
+    <section
+      id="tabata"
+      className="relative overflow-hidden rounded-[2rem] border border-white/10 bg-[#101526] p-6 shadow-xl sm:p-8"
+    >
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <label className="block text-xs font-semibold text-slate-600">운동 시간 (초)</label>
-          <input type="number" min={5} value={workSec} onChange={(e) => { const v = Math.max(5, Number(e.target.value)); setWorkSec(v); if (!running) setSecLeft(v); }} className="mt-1 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm font-bold" />
+          <h2 className="text-xl font-bold text-white flex items-center gap-2">
+            <Flame className="h-5 w-5 text-orange-400" />
+            타바타 인터벌 타이머 (20초 운동 / 10초 휴식)
+          </h2>
+          <p className="mt-1 text-xs text-slate-400">총 8라운드 · 4분 고강도 인터벌 트레이닝</p>
         </div>
-        <div>
-          <label className="block text-xs font-semibold text-slate-600">휴식 시간 (초)</label>
-          <input type="number" min={5} value={restSec} onChange={(e) => setRestSec(Math.max(5, Number(e.target.value)))} className="mt-1 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm font-bold" />
-        </div>
-        <div>
-          <label className="block text-xs font-semibold text-slate-600">총 라운드</label>
-          <input type="number" min={1} value={rounds} onChange={(e) => setRounds(Math.max(1, Number(e.target.value)))} className="mt-1 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm font-bold" />
+        <div className="flex items-center gap-1.5">
+          {Array.from({ length: totalRounds }).map((_, i) => (
+            <span
+              key={i}
+              className={`h-2.5 w-2.5 rounded-full transition ${
+                i + 1 < round
+                  ? "bg-emerald-400"
+                  : i + 1 === round
+                  ? phase === "work"
+                    ? "bg-orange-400 scale-125"
+                    : "bg-sky-400 scale-125"
+                  : "bg-white/15"
+              }`}
+            />
+          ))}
         </div>
       </div>
 
-      <div className={`rounded-2xl p-6 text-center ${phase === "work" ? "bg-amber-50 border border-amber-200" : "bg-emerald-50 border border-emerald-200"}`}>
-        <div className="text-xs font-bold uppercase tracking-wider text-slate-600">
-          Round {currentRound} / {rounds} · {phase === "work" ? "🔥 운동 (WORK)" : "💧 휴식 (REST)"}
+      <div className="mt-6 flex flex-col items-center justify-between gap-6 rounded-2xl border border-white/10 bg-black/30 p-6 sm:flex-row">
+        <div className="flex items-center gap-5">
+          <span
+            className={`rounded-2xl px-4 py-2 text-sm font-black tracking-wide ${
+              phase === "work"
+                ? "bg-orange-500/20 text-orange-300 ring-1 ring-orange-400/40"
+                : "bg-emerald-500/20 text-emerald-300 ring-1 ring-emerald-400/40"
+            }`}
+          >
+            {phase === "work" ? "🔥 운동" : "🌿 휴식"}
+          </span>
+          <div className="font-mono text-5xl font-black tabular-nums text-white">
+            00:{String(sec).padStart(2, "0")}
+          </div>
+          <span className="text-sm font-semibold text-slate-400">
+            {round} / {totalRounds} R
+          </span>
         </div>
-        <div className="mt-2 font-mono text-6xl font-extrabold text-slate-900">{secLeft}s</div>
-        <div className="mt-4 flex justify-center gap-2">
-          <button type="button" onClick={() => setRunning((r) => !r)} className="rounded-xl bg-slate-900 px-6 py-2.5 text-sm font-bold text-white hover:bg-slate-800">
-            {running ? "일시정지" : "운동 시작"}
+
+        <div className="flex items-center gap-2.5">
+          <button
+            type="button"
+            onClick={() => setRunning((r) => !r)}
+            className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-orange-500 to-rose-500 px-6 py-3 text-sm font-bold text-white shadow-lg hover:brightness-110 transition"
+          >
+            {running ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}
+            {running ? "정지" : "시작"}
           </button>
-          <button type="button" onClick={reset} className="rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700">
-            초기화
+          <button
+            type="button"
+            onClick={reset}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-sm font-semibold text-slate-300 hover:bg-white/10 transition"
+          >
+            <RotateCcw className="h-4 w-4" />
+            리셋
           </button>
         </div>
       </div>
