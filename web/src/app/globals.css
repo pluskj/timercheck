@@ -1,13 +1,13 @@
 @import "tailwindcss";
 
 :root {
-  --background: #0f172a;
+  --background: #070913;
   --foreground: #f8fafc;
 }
 
 body {
-  background-color: #f8fafc;
-  color: #0f172a;
+  background-color: #070913;
+  color: #f8fafc;
   font-family: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont,
     "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif;
   -webkit-font-smoothing: antialiased;

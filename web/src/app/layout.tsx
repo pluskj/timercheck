@@ -56,15 +56,18 @@ export default function RootLayout({
                 {CURRENT_YEAR}
               </span>
             </Link>
-            <nav className="flex items-center gap-1 text-sm font-medium text-slate-300">
-              <Link href="/#pomodoro" className="rounded-xl px-3 py-1.5 hover:bg-white/10 hover:text-white transition">
+            <nav className="flex items-center gap-1 text-xs sm:text-sm font-medium text-slate-300">
+              <Link href="/#pomodoro" className="rounded-xl px-2.5 py-1.5 hover:bg-white/10 hover:text-white transition">
                 뽀모도로
               </Link>
-              <Link href="/#noise" className="rounded-xl px-3 py-1.5 hover:bg-white/10 hover:text-white transition">
-                백색소음
+              <Link href="/#stopwatch" className="rounded-xl px-2.5 py-1.5 hover:bg-white/10 hover:text-white transition">
+                스톱워치
               </Link>
-              <Link href="/#tabata" className="rounded-xl px-3 py-1.5 hover:bg-white/10 hover:text-white transition">
-                타바타 운동
+              <Link href="/#tabata" className="rounded-xl px-2.5 py-1.5 hover:bg-white/10 hover:text-white transition">
+                헬스·타바타
+              </Link>
+              <Link href="/#noise" className="hidden sm:inline-block rounded-xl px-2.5 py-1.5 hover:bg-white/10 hover:text-white transition">
+                백색소음
               </Link>
             </nav>
           </div>

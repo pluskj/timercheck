@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Play, Pause, RotateCcw, Volume2, VolumeX, Flame, Sparkles, CloudRain, Coffee, Wind, Waves } from "lucide-react";
+import { Play, Pause, RotateCcw, Volume2, VolumeX, Flame, Sparkles, CloudRain, Coffee, Wind, Waves, Flag, Clock } from "lucide-react";
 
 function playChime(freqs = [523.25, 659.25, 783.99]) {
   try {
@@ -392,22 +392,148 @@ export function WhiteNoiseMixer() {
   );
 }
 
+function formatMs(ms: number) {
+  const totalCs = Math.floor(ms / 10);
+  const cs = String(totalCs % 100).padStart(2, "0");
+  const totalSec = Math.floor(totalCs / 100);
+  const sec = String(totalSec % 60).padStart(2, "0");
+  const min = String(Math.floor(totalSec / 60)).padStart(2, "0");
+  return `${min}:${sec}.${cs}`;
+}
+
+export function StopwatchTimer() {
+  const [elapsed, setElapsed] = useState(0);
+  const [running, setRunning] = useState(false);
+  const [laps, setLaps] = useState<{ num: number; total: number; split: number }[]>([]);
+  const startRef = useRef<number>(0);
+
+  useEffect(() => {
+    if (!running) return;
+    startRef.current = performance.now() - elapsed;
+    let raf = 0;
+    const tick = () => {
+      setElapsed(performance.now() - startRef.current);
+      raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [running]);
+
+  const handleLap = () => {
+    if (!running) return;
+    const prevTotal = laps.length > 0 ? laps[0].total : 0;
+    setLaps((prev) => [{ num: prev.length + 1, total: elapsed, split: elapsed - prevTotal }, ...prev]);
+  };
+
+  const handleReset = () => {
+    setRunning(false);
+    setElapsed(0);
+    setLaps([]);
+  };
+
+  return (
+    <section
+      id="stopwatch"
+      className="rounded-[2rem] border border-white/10 bg-[#101526] p-6 shadow-xl sm:p-8 space-y-6"
+    >
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 className="text-xl font-bold text-white flex items-center gap-2">
+            <Clock className="h-5 w-5 text-cyan-400" />
+            정밀 스톱워치 · 구간 기록 (Lap)
+          </h2>
+          <p className="mt-1 text-xs text-slate-400">
+            0.01초 단위 측정 및 구간별 랩 타임 기록
+          </p>
+        </div>
+      </div>
+
+      <div className="flex flex-col items-center gap-5 rounded-2xl border border-white/10 bg-black/35 p-6">
+        <div className="font-mono text-5xl sm:text-6xl font-black tracking-tight tabular-nums text-white">
+          {formatMs(elapsed)}
+        </div>
+        <div className="flex flex-wrap items-center justify-center gap-2.5">
+          <button
+            type="button"
+            onClick={() => setRunning((r) => !r)}
+            className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 px-6 py-3 text-sm font-bold text-white shadow-lg hover:brightness-110 transition"
+          >
+            {running ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}
+            {running ? "일시정지" : "시작"}
+          </button>
+          <button
+            type="button"
+            disabled={!running}
+            onClick={handleLap}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-cyan-400/30 bg-cyan-500/15 px-5 py-3 text-sm font-bold text-cyan-200 hover:bg-cyan-500/25 disabled:opacity-40 transition"
+          >
+            <Flag className="h-4 w-4" />
+            구간 기록
+          </button>
+          <button
+            type="button"
+            onClick={handleReset}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-sm font-semibold text-slate-300 hover:bg-white/10 transition"
+          >
+            <RotateCcw className="h-4 w-4" />
+            리셋
+          </button>
+        </div>
+
+        {laps.length > 0 && (
+          <div className="w-full max-w-md max-h-44 overflow-y-auto rounded-xl border border-white/10 bg-white/[0.03] divide-y divide-white/5 text-xs">
+            {laps.map((l) => (
+              <div key={l.num} className="flex items-center justify-between px-4 py-2 font-mono">
+                <span className="font-bold text-cyan-300">LAP {l.num}</span>
+                <span className="text-slate-400">+{formatMs(l.split)}</span>
+                <span className="font-bold text-white">{formatMs(l.total)}</span>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    </section>
+  );
+}
+
+const WORKOUT_PRESETS = [
+  { id: "tabata", label: "🔥 타바타 HIIT", work: 20, rest: 10, rounds: 8 },
+  { id: "weight", label: "🏋️ 웨이트 세트", work: 45, rest: 60, rounds: 5 },
+  { id: "hypertrophy", label: "💪 근비대 휴식", work: 40, rest: 90, rounds: 4 },
+  { id: "emom", label: "⚡ EMOM 1분", work: 50, rest: 10, rounds: 10 },
+];
+
 export function TabataTimer() {
+  const [workSec, setWorkSec] = useState(20);
+  const [restSec, setRestSec] = useState(10);
+  const [totalRounds, setTotalRounds] = useState(8);
   const [phase, setPhase] = useState<"work" | "rest">("work");
   const [round, setRound] = useState(1);
   const [sec, setSec] = useState(20);
   const [running, setRunning] = useState(false);
-  const totalRounds = 8;
+
+  const applyPreset = (p: (typeof WORKOUT_PRESETS)[number]) => {
+    setRunning(false);
+    setWorkSec(p.work);
+    setRestSec(p.rest);
+    setTotalRounds(p.rounds);
+    setPhase("work");
+    setRound(1);
+    setSec(p.work);
+  };
 
   useEffect(() => {
     if (!running) return;
     const id = setInterval(() => {
       setSec((prev) => {
+        if (prev <= 4 && prev > 1) {
+          playChime([660]); // 3-2-1 countdown beep
+        }
         if (prev <= 1) {
           if (phase === "work") {
             playChime([659.25, 523.25]);
             setPhase("rest");
-            return 10;
+            return restSec;
           } else {
             if (round >= totalRounds) {
               playChime([523.25, 659.25, 783.99, 1046.5]);
@@ -417,55 +543,92 @@ export function TabataTimer() {
             playChime([880, 1046.5]);
             setRound((r) => r + 1);
             setPhase("work");
-            return 20;
+            return workSec;
           }
         }
         return prev - 1;
       });
     }, 1000);
     return () => clearInterval(id);
-  }, [running, phase, round]);
+  }, [running, phase, round, workSec, restSec, totalRounds]);
 
   const reset = () => {
     setRunning(false);
     setPhase("work");
     setRound(1);
-    setSec(20);
+    setSec(workSec);
   };
 
   return (
     <section
       id="tabata"
-      className="relative overflow-hidden rounded-[2rem] border border-white/10 bg-[#101526] p-6 shadow-xl sm:p-8"
+      className="relative overflow-hidden rounded-[2rem] border border-white/10 bg-[#101526] p-6 shadow-xl sm:p-8 space-y-5"
     >
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-xl font-bold text-white flex items-center gap-2">
             <Flame className="h-5 w-5 text-orange-400" />
-            타바타 인터벌 타이머 (20초 운동 / 10초 휴식)
+            헬스 · 타바타 인터벌 운동 타이머
           </h2>
-          <p className="mt-1 text-xs text-slate-400">총 8라운드 · 4분 고강도 인터벌 트레이닝</p>
-        </div>
-        <div className="flex items-center gap-1.5">
-          {Array.from({ length: totalRounds }).map((_, i) => (
-            <span
-              key={i}
-              className={`h-2.5 w-2.5 rounded-full transition ${
-                i + 1 < round
-                  ? "bg-emerald-400"
-                  : i + 1 === round
-                  ? phase === "work"
-                    ? "bg-orange-400 scale-125"
-                    : "bg-sky-400 scale-125"
-                  : "bg-white/15"
-              }`}
-            />
-          ))}
+          <p className="mt-1 text-xs text-slate-400">
+            웨이트 세트 휴식 · 타바타 HIIT · EMOM 프리셋 및 운동/휴식/세트 자유 설정 (3·2·1 카운트다운 알림음)
+          </p>
         </div>
       </div>
 
-      <div className="mt-6 flex flex-col items-center justify-between gap-6 rounded-2xl border border-white/10 bg-black/30 p-6 sm:flex-row">
-        <div className="flex items-center gap-5">
+      {/* Presets */}
+      <div className="flex flex-wrap gap-2">
+        {WORKOUT_PRESETS.map((p) => (
+          <button
+            key={p.id}
+            type="button"
+            onClick={() => applyPreset(p)}
+            className={`rounded-full px-3.5 py-1.5 text-xs font-bold transition ${
+              workSec === p.work && restSec === p.rest && totalRounds === p.rounds
+                ? "bg-gradient-to-r from-orange-500 to-rose-500 text-white shadow"
+                : "border border-white/10 bg-white/5 text-slate-300 hover:bg-white/10"
+            }`}
+          >
+            {p.label} ({p.work}s/{p.rest}s × {p.rounds}R)
+          </button>
+        ))}
+      </div>
+
+      {/* Custom Settings */}
+      <div className="grid grid-cols-3 gap-3">
+        {[
+          { label: "운동 (초)", val: workSec, set: (v: number) => { setWorkSec(v); if (!running && phase === "work") setSec(v); } },
+          { label: "휴식 (초)", val: restSec, set: (v: number) => { setRestSec(v); if (!running && phase === "rest") setSec(v); } },
+          { label: "총 세트", val: totalRounds, set: (v: number) => setTotalRounds(v) },
+        ].map((item) => (
+          <div key={item.label} className="rounded-xl border border-white/10 bg-white/[0.03] p-3 text-center">
+            <div className="text-[11px] text-slate-400">{item.label}</div>
+            <div className="mt-1.5 flex items-center justify-center gap-2">
+              <button
+                type="button"
+                disabled={running}
+                onClick={() => item.set(Math.max(1, item.val - (item.label === "총 세트" ? 1 : 5)))}
+                className="h-7 w-7 rounded-lg bg-white/10 text-sm font-bold text-white hover:bg-white/20 disabled:opacity-30"
+              >
+                -
+              </button>
+              <span className="w-10 font-mono text-base font-black text-white">{item.val}</span>
+              <button
+                type="button"
+                disabled={running}
+                onClick={() => item.set(item.val + (item.label === "총 세트" ? 1 : 5))}
+                className="h-7 w-7 rounded-lg bg-white/10 text-sm font-bold text-white hover:bg-white/20 disabled:opacity-30"
+              >
+                +
+              </button>
+            </div>
+          </div>
+        ))}
+      </div>
+
+      {/* Live Display */}
+      <div className="flex flex-col items-center justify-between gap-6 rounded-2xl border border-white/10 bg-black/35 p-6 sm:flex-row">
+        <div className="flex flex-wrap items-center justify-center gap-4">
           <span
             className={`rounded-2xl px-4 py-2 text-sm font-black tracking-wide ${
               phase === "work"
@@ -476,10 +639,10 @@ export function TabataTimer() {
             {phase === "work" ? "🔥 운동" : "🌿 휴식"}
           </span>
           <div className="font-mono text-5xl font-black tabular-nums text-white">
-            00:{String(sec).padStart(2, "0")}
+            {String(Math.floor(sec / 60)).padStart(2, "0")}:{String(sec % 60).padStart(2, "0")}
           </div>
           <span className="text-sm font-semibold text-slate-400">
-            {round} / {totalRounds} R
+            {round} / {totalRounds} 세트
           </span>
         </div>
 

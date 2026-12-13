@@ -1,5 +1,5 @@
 import { CURRENT_YEAR } from "@/lib/config";
-import { FocusTimer, WhiteNoiseMixer, TabataTimer } from "@/components/Timers";
+import { FocusTimer, StopwatchTimer, WhiteNoiseMixer, TabataTimer } from "@/components/Timers";
 import { AdSlot } from "@/components/AdSlot";
 
 export default function HomePage() {
@@ -15,18 +15,19 @@ export default function HomePage() {
             {CURRENT_YEAR} FREE FOCUS STUDIO
           </div>
           <h1 className="mx-auto max-w-3xl break-keep text-3xl font-extrabold tracking-tight text-white sm:text-5xl leading-tight">
-            뽀모도로 · 백색소음 · 타바타 타이머
+            뽀모도로 · 스톱워치 · 헬스 운동 타이머
           </h1>
-          <p className="mx-auto max-w-xl break-keep text-sm text-slate-400 sm:text-base">
-            앱 설치나 로그인 없이 브라우저를 켜두고 바로 쓰는 집중 타이머,
-            백색소음 믹서, 운동 인터벌 스튜디오입니다.
+          <p className="mx-auto max-w-xl break-keep text-sm text-slate-300 sm:text-base">
+            앱 설치나 로그인 없이 브라우저를 켜두고 바로 쓰는 집중 타이머, 구간 기록 스톱워치,
+            헬스·타바타 인터벌 타이머, 백색소음 믹서입니다.
           </p>
         </section>
 
         <FocusTimer />
+        <StopwatchTimer />
         <AdSlot slotName="timer-home-mid1" />
-        <WhiteNoiseMixer />
         <TabataTimer />
+        <WhiteNoiseMixer />
         <AdSlot slotName="timer-home-mid2" />
       </div>
     </div>
