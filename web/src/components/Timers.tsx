@@ -142,7 +142,7 @@ export function FocusTimer() {
 
       {/* Center Circular Progress Ring */}
       <div className="relative z-10 my-8 flex flex-col items-center">
-        <div className="relative flex h-[280px] w-[280px] items-center justify-center">
+        <div className="relative flex h-[240px] w-[240px] items-center justify-center sm:h-[280px] sm:w-[280px]">
           <svg className="h-full w-full -rotate-90" viewBox="0 0 280 280">
             <circle
               cx="140"
@@ -173,7 +173,7 @@ export function FocusTimer() {
             <span className="text-[11px] font-bold uppercase tracking-[0.2em] text-slate-400">
               {running ? "RUNNING" : "READY"}
             </span>
-            <div className="mt-1 font-mono text-6xl font-black tracking-tight tabular-nums text-white sm:text-7xl">
+            <div className="mt-1 font-mono text-5xl font-black tracking-tight tabular-nums text-white sm:text-7xl">
               {mins}:{secs}
             </div>
             <div className="mt-3 flex items-center gap-2">

@@ -44,7 +44,7 @@ export default function RootLayout({
           />
         )}
       </head>
-      <body className="min-h-screen flex flex-col bg-[#070913] text-slate-100 antialiased selection:bg-rose-500/30">
+      <body className="min-h-screen flex flex-col overflow-x-hidden bg-[#070913] text-slate-100 antialiased selection:bg-rose-500/30">
         <header className="sticky top-0 z-40 border-b border-white/10 bg-[#070913]/80 backdrop-blur-xl">
           <div className="mx-auto flex max-w-5xl items-center justify-between px-4 py-3.5">
             <Link href="/" className="flex items-center gap-2.5 font-bold text-white">
