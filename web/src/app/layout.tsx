@@ -76,15 +76,24 @@ export default function RootLayout({
         <main className="flex-1">{children}</main>
 
         <footer className="mt-16 border-t border-white/10 bg-[#05070f] py-10 text-sm text-slate-400">
-          <div className="mx-auto max-w-5xl px-4 flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-            <div className="flex items-center gap-2 font-semibold text-slate-200">
-              <Timer className="h-4 w-4 text-rose-400" />
-              <span>타이머체크 (TimerCheck)</span>
+          <div className="mx-auto max-w-5xl px-4 space-y-5">
+            <div className="flex flex-wrap items-center gap-2 border-b border-white/10 pb-4 text-xs">
+              <span className="font-bold text-slate-300 mr-1">무료 패밀리 서비스:</span>
+              <a href="https://play.mpluskj.com/" className="rounded-lg bg-white/5 px-2.5 py-1 hover:bg-white/10 hover:text-white transition">Game Collection ↗</a>
+              <a href="https://test.mpluskj.com/" className="rounded-lg bg-white/5 px-2.5 py-1 hover:bg-white/10 hover:text-white transition">MBTI·감정진단 ↗</a>
+              <a href="https://pick.mpluskj.com/" className="rounded-lg bg-white/5 px-2.5 py-1 hover:bg-white/10 hover:text-white transition">룰렛·사다리 ↗</a>
+              <a href="https://jiwon.mpluskj.com/" className="rounded-lg bg-white/5 px-2.5 py-1 hover:bg-white/10 hover:text-white transition">정부지원금 ↗</a>
             </div>
-            <div className="flex flex-wrap gap-4 text-xs">
-              <Link href="/about/" className="hover:text-slate-900">서비스 소개</Link>
-              <Link href="/privacy/" className="hover:text-slate-900">개인정보처리방침</Link>
-              <Link href="/sitemap.xml" className="hover:text-slate-900">사이트맵</Link>
+            <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+              <div className="flex items-center gap-2 font-semibold text-slate-200">
+                <Timer className="h-4 w-4 text-rose-400" />
+                <span>타이머체크 (TimerCheck)</span>
+              </div>
+              <div className="flex flex-wrap gap-4 text-xs">
+                <Link href="/about/" className="hover:text-white">서비스 소개</Link>
+                <Link href="/privacy/" className="hover:text-white">개인정보처리방침</Link>
+                <Link href="/sitemap.xml" className="hover:text-white">사이트맵</Link>
+              </div>
             </div>
           </div>
         </footer>
