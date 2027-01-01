@@ -3,6 +3,8 @@ name: Build & Deploy TimerCheck to GitHub Pages
 on:
   push:
     branches: ["main"]
+  schedule:
+    - cron: "0 15 31 12 *"
   workflow_dispatch:
 
 permissions:
